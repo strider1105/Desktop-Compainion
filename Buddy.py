@@ -1,13 +1,8 @@
-"""Desktop companion. Run: python companion.py
-Click = chat | Drag = move | Right-click = menu"""
 import math, random, sys, time
 import tkinter as tk
-
 W, H = 240, 230
-KEY = "#ff00fe"  # this colour becomes see-through on Windows
+KEY = "#ff00fe"
 FUR, LINE, CREAM, PINK, INK = "#ffc98b", "#a8633a", "#fff3df", "#ff9fb2", "#3a2420"
-
-# (trigger words, possible replies). Add your own here.
 REPLIES = [
     (("hi", "hello", "hey", "yo"), ["Hi there!", "Hey! Good to see you."]),
     (("good morning",), ["Good morning! Ready for the day?"]),
@@ -19,11 +14,9 @@ REPLIES = [
     (("joke",), ["Why did the computer get cold? It left its Windows open."]),
     (("thanks", "thank you"), ["Anytime!"]),
 ]
-
 def reply(text):
     clean = "".join(c if c.isalnum() else " " for c in text.lower())
     padded = f" {' '.join(clean.split())} "
-    # longest trigger first, so "good night" beats shorter matches
     pairs = sorted(((k, a) for keys, a in REPLIES for k in keys),
                    key=lambda p: -len(p[0]))
     for key, answers in pairs:
@@ -31,7 +24,6 @@ def reply(text):
             choice = random.choice(answers)
             return choice() if callable(choice) else choice
     return "Hmm, I don't know that yet. Try 'hi', 'time' or 'joke'."
-
 class Pet:
     def __init__(self):
         self.root = r = tk.Tk()
@@ -44,11 +36,10 @@ class Pet:
             r.attributes("-transparent", True)
             bg = "systemTransparent"
         else:
-            bg = "#202030"  # Linux: Tk can't do see-through, so plain box
+            bg = "#202030"
         r.config(bg=bg)
         self.c = tk.Canvas(r, width=W, height=H, bg=bg, highlightthickness=0)
         self.c.pack()
-
         self.x = r.winfo_screenwidth() - W - 20
         self.y = r.winfo_screenheight() - H - 60
         self.place()
@@ -56,35 +47,27 @@ class Pet:
         self.happy_until = self.rest_until = 0
         self.last_touch = time.time()
         self.bubble_until, self.message, self.entry = 0, "", None
-
         self.c.bind("<ButtonPress-1>", self.press)
         self.c.bind("<B1-Motion>", self.drag)
         self.c.bind("<ButtonRelease-1>", self.release)
-
         menu = tk.Menu(r, tearoff=0)
         menu.add_command(label="Walk / Stay", command=self.toggle)
         menu.add_command(label="Quit", command=r.destroy)
         for button in ("<Button-2>", "<Button-3>"):
             self.c.bind(button, lambda e: menu.tk_popup(e.x_root, e.y_root))
-
         self.say("Hi! Click me to chat.")
         self.animate()
-
     def place(self):
         self.root.geometry(f"{W}x{H}+{int(self.x)}+{int(self.y)}")
-
     def say(self, text):
         self.message = text
         self.bubble_until = time.time() + 5
-
     def toggle(self):
         self.walking = not self.walking
-
     def press(self, e):
         self.last_touch = time.time()
         self.start = (e.x_root, e.y_root, self.x, self.y)
         self.moved = False
-
     def drag(self, e):
         sx, sy, x, y = self.start
         dx, dy = e.x_root - sx, e.y_root - sy
@@ -92,12 +75,10 @@ class Pet:
             self.moved = True
             self.x, self.y = x + dx, y + dy
             self.place()
-
     def release(self, e):
         if not self.moved:
             self.happy_until = time.time() + 1.5
             self.open_chat()
-
     def open_chat(self):
         if self.entry:
             return self.close_chat()
@@ -106,11 +87,9 @@ class Pet:
         self.entry.bind("<Return>", self.send)
         self.entry.bind("<Escape>", lambda e: self.close_chat())
         self.root.after(50, self.entry.focus_force)
-
     def close_chat(self):
         self.entry.destroy()
         self.entry = None
-
     def send(self, e):
         self.last_touch = time.time()
         text = self.entry.get().strip()
@@ -118,15 +97,12 @@ class Pet:
             self.say(reply(text))
             self.happy_until = time.time() + 1.2
             self.entry.delete(0, "end")
-
     def oval(self, x, y, rx, ry, fill, outline="", width=1):
         self.c.create_oval(x-rx, y-ry, x+rx, y+ry, fill=fill,
                            outline=outline, width=width, tags="pet")
-
     def line(self, *pts, width=3, fill=INK):
         self.c.create_line(*pts, width=width, fill=fill, smooth=True,
                            capstyle="round", tags="pet")
-
     def draw(self):
         c, now = self.c, time.time()
         c.delete("all")
@@ -135,8 +111,6 @@ class Pet:
         happy = now < self.happy_until
         d = self.dir if moving else 0
         p = self.phase
-
-        # body motion: bounce per step, breathe when still, hop when happy
         if moving:
             lift = abs(math.sin(p)) * 9
             squash = math.cos(2 * p) * 0.05
@@ -148,18 +122,13 @@ class Pet:
         rx, ry = 44 * (1 + squash), 39 * (1 - squash)
         cx, ground = W // 2, 192
         cy = ground - ry - 5 - lift
-
         shade = 40 - lift
         self.oval(cx, ground + 2, shade, 4, "#8a8a9a")
-
-        # tail wags behind
         side = -(d or 1)
         wag = math.sin(now * (12 if happy else 2 if sleeping else 5)) * 7
         tail = (cx+side*36, cy+18, cx+side*58, cy+14, cx+side*56, cy-6+wag)
         self.line(*tail, width=15, fill=LINE)
         self.line(*tail, width=10, fill=FUR)
-
-        # ears (they droop a little while asleep)
         droop = 8 if sleeping else 0
         for s in (-1, 1):
             tipx = cx + s * (36 + droop) - d * 4
@@ -168,11 +137,8 @@ class Pet:
                              fill=FUR, outline=LINE, width=3, tags="pet")
             c.create_polygon(cx+s*18, cy-ry+7, tipx-s*4, tipy+9,
                              cx+s*32, cy-ry+17, fill=PINK, outline="", tags="pet")
-
         self.oval(cx, cy, rx, ry, FUR, LINE, 3)
         self.oval(cx + d*6, cy + 17, 26, 18, CREAM)
-
-        # paws step in opposite phase, lifting only while swinging forward
         for s, offset in ((-1, 0), (1, math.pi)):
             fx, fy = cx + s * 20, ground - 5
             if moving:
@@ -181,8 +147,6 @@ class Pet:
             elif happy:
                 fy -= lift
             self.oval(fx, fy, 13, 8, CREAM, LINE, 3)
-
-        # face turns toward the walking direction
         fx, ey = cx + d * 9, cy - 5
         blink = now % 3.5 < 0.15
         for s in (-1, 1):
@@ -203,8 +167,6 @@ class Pet:
         else:
             self.line(fx-8, my, fx-4, my+5, fx, my, width=2)
             self.line(fx, my, fx+4, my+5, fx+8, my, width=2)
-
-        # floating hearts and Zs
         for i in range(3):
             f = (now * 0.7 + i / 3) % 1
             x = cx + (i - 1) * 34 + math.sin(f * 6) * 5
@@ -216,7 +178,6 @@ class Pet:
                 c.create_text(cx + 40 + f * 30, cy - 30 - f * 45, text="z",
                               fill="#5566aa", tags="pet",
                               font=("Arial", int(9 + f * 10), "bold"))
-
         if now < self.bubble_until:
             txt = c.create_text(cx, 72, text=self.message, width=W-40,
                                 anchor="s", font=("Arial", 11),
@@ -225,14 +186,11 @@ class Pet:
             box = c.create_rectangle(x1-10, y1-7, x2+10, y2+7,
                                      fill="white", outline=LINE, width=2)
             c.tag_lower(box, txt)
-
     def is_sleeping(self):
         return not self.entry and time.time() - self.last_touch > 60
-
     def is_moving(self):
         return (self.walking and not self.entry and not self.is_sleeping()
                 and time.time() > max(self.rest_until, self.happy_until))
-
     def animate(self):
         now = time.time()
         if self.is_moving():
@@ -242,13 +200,12 @@ class Pet:
             if self.x <= 0 or self.x >= limit:
                 self.x = max(0, min(self.x, limit))
                 self.dir *= -1
-            elif random.random() < 0.006:  # stop for a little break
+            elif random.random() < 0.006:
                 self.rest_until = now + random.uniform(2, 5)
                 if random.random() < 0.5:
                     self.dir *= -1
             self.place()
         self.draw()
         self.root.after(30, self.animate)
-
 if __name__ == "__main__":
     Pet().root.mainloop()
