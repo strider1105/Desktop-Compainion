@@ -16,7 +16,7 @@ Debian or Ubuntu: sudo apt install python3-tk
 
 Run:
 bash
-python companion.py
+python Buddy.py
 
 Use python3 if python is not found.
 
